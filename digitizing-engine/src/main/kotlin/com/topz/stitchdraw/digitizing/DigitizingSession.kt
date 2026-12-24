@@ -208,13 +208,26 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
 
     /** Object whose path is nearest to [p] within [toleranceMm], topmost first. */
     /** Adds a fully prepared object produced by an external editor/conversion adapter. */
-    fun addExternalObject(objectToAdd: DesignObject): DesignObject {
-        val id = if (design.obj(objectToAdd.id) == null && objectToAdd.id >= design.nextObjectId) objectToAdd.id else design.nextObjectId
-        val committed = objectToAdd.copy(id = id)
-        commit(design.addObject(committed))
-        selectedObjectId = committed.id
+    fun addExternalObject(objectToAdd: DesignObject): DesignObject = addExternalObjects(listOf(objectToAdd)).first()
+
+    /**
+     * Adds a related batch (for example the several satin columns generated from one vector shape)
+     * as ONE undoable operation. IDs are made unique without changing the caller's source objects.
+     */
+    fun addExternalObjects(objectsToAdd: List<DesignObject>): List<DesignObject> {
+        if (objectsToAdd.isEmpty()) return emptyList()
+        var next = design
+        val added = ArrayList<DesignObject>(objectsToAdd.size)
+        for (source in objectsToAdd) {
+            val id = if (next.obj(source.id) == null && source.id >= next.nextObjectId) source.id else next.nextObjectId
+            val committed = source.copy(id = id)
+            next = next.addObject(committed)
+            added += committed
+        }
+        commit(next)
+        selectedObjectId = added.last().id
         changed()
-        return committed
+        return added
     }
 
     fun hitTest(p: Vec2, toleranceMm: Float): DesignObject? =

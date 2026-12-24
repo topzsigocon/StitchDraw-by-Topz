@@ -56,6 +56,24 @@ class SessionTest {
         assertEquals("Vector ellipse", s.design.objects.single().name)
     }
 
+    @Test fun externalBatchIsOneUndoableOperationAndIdsStayUnique() {
+        val s = DigitizingSession()
+        val layer = s.design.layers.first().id
+        fun item(id: Int, name: String) = DesignObject(
+            id = id, name = name, type = StitchType.SATIN,
+            path = listOf(Vec2(0f, id.toFloat()), Vec2(8f, id.toFloat())),
+            threadIndex = 0, layerId = layer, params = StitchParams(),
+        )
+        val added = s.addExternalObjects(listOf(item(1, "Column 1"), item(1, "Column 2"), item(3, "Column 3")))
+        assertEquals(3, added.size)
+        assertEquals(3, s.design.objects.map { it.id }.distinct().size)
+        assertEquals(3, s.design.objects.size)
+        s.undo()
+        assertTrue(s.design.objects.isEmpty())
+        s.redo()
+        assertEquals(3, s.design.objects.size)
+    }
+
     @Test fun editOperations() {
         val s = drawing(); val id = s.finishObject()!!.id
         s.changeStitchType(id, StitchType.TRIPLE_RUNNING)

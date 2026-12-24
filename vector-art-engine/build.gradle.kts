@@ -17,4 +17,5 @@ android {
 dependencies {
     api(project(":vector-engine"))
     api(project(":embroidery-engine"))
+    api(project(":digitizing-engine"))
 }

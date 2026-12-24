@@ -1,20 +1,13 @@
-StitchDraw by Topz – VecDraw Integration Phase 5
+StitchDraw by Topz — Phase 6
 
-Included:
-- Boolean operations: Union, Subtract, Intersect and Exclude.
-- Boolean output is a new editable compound path; source paths are retained.
-- Group / Ungroup operations with group-aware canvas selection and movement.
-- Safe path cleanup for duplicate and near-collinear line anchors; Bézier handles are preserved.
-- UI menu entries and manual QA documentation.
+Vector-to-Embroidery Digitizing
+- Added Auto Digitize (Satin / Tatami) for selected vector PATH objects.
+- Open paths convert to Running Stitch.
+- Thin closed shapes use the existing SatinSkeleton engine to generate one or more satin columns.
+- Broad closed regions fall back to hole-aware Tatami Fill.
+- Added explicit Satin Columns conversion command.
+- Added batch insertion in DigitizingSession so all columns from one vector conversion share one undo/redo step.
+- Original vector artwork remains editable and is retained after conversion.
+- Existing signing keystore and signing configuration are not changed.
 
-Requirements for Boolean operations:
-- Exactly two selected closed PATH objects.
-- Both objects must be editable and on the same visible, unlocked vector layer.
-- Subtract uses selection order: first selected minus second selected.
-
-Important:
-- Boolean output is flattened to editable line nodes at approximately 0.65 mm sampling. Review tight details before stitch conversion or machine export.
-- Original vector shapes are not deleted.
-- No signing keystore, signing credentials, Gradle configuration, or embroidery engine files are included in this patch.
-- Apply this patch over the successful Phase 4 repository state, not over an older repository snapshot.
-- Run Android CI before installing the APK.
+Build verification: local Gradle build could not run because services.gradle.org was unreachable. Verify Android CI and unit tests after applying this update.

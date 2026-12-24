@@ -376,6 +376,8 @@ class MainActivity : Activity() {
         menu.menu.add(1, 10, 10, "Delete selected vector")
         menu.menu.add(2, 11, 11, "Convert selected vector to Running stitch")
         menu.menu.add(2, 12, 12, "Convert selected vector to Tatami fill")
+        menu.menu.add(2, 25, 25, "Auto Digitize (Satin / Tatami)")
+        menu.menu.add(2, 26, 26, "Convert selected vector to Satin columns")
         menu.menu.add(2, 21, 21, "Boolean Shape Operations…")
         menu.menu.add(2, 22, 22, "Group selected objects")
         menu.menu.add(2, 23, 23, "Ungroup selected objects")
@@ -402,6 +404,8 @@ class MainActivity : Activity() {
                 10 -> if (!canvas.deleteSelectedVector()) toast("Select an unlocked vector object first.")
                 11 -> convertSelectedVector(StitchType.RUNNING)
                 12 -> convertSelectedVector(StitchType.TATAMI)
+                25 -> convertSelectedVectorAuto()
+                26 -> convertSelectedVectorSatin()
                 21 -> showVectorBooleanMenu(anchor)
                 22 -> if (!canvas.groupSelectedVectors()) toast("Select at least two unlocked objects on the same layer.") else toast("Objects grouped. Select any member to move the group.")
                 23 -> { val count = canvas.ungroupSelectedVectors(); toast(if (count > 0) "Ungrouped $count objects." else "Select grouped objects first.") }
@@ -499,19 +503,24 @@ class MainActivity : Activity() {
         toast("Added ${if (ellipse) "ellipse" else "rectangle"}. Vector artwork remains editable.")
     }
 
-    private fun convertSelectedVector(type: StitchType) {
+    private fun selectedVectorForConversion(): Pair<VObj, com.topz.stitchdraw.embroidery.Layer>? {
         val source = canvas.selectedVectorUid?.let { id -> vectorDocument.objs.firstOrNull { it.uid == id } }
             ?: vectorDocument.objs.lastOrNull()
-        if (source == null) { toast("Add a vector shape first."); return }
-        if (vectorDocument.layers.getOrNull(source.layer)?.locked == true) { toast("The source vector layer is locked."); return }
+        if (source == null) { toast("Add a vector shape first."); return null }
+        if (source.kind != VectorKind.PATH) { toast("Convert text to outlines or trace the image before digitizing."); return null }
+        if (vectorDocument.layers.getOrNull(source.layer)?.locked == true) { toast("The source vector layer is locked."); return null }
+        val targetLayer = session.design.layers.firstOrNull { !it.locked }
+        if (targetLayer == null) { toast("Unlock an embroidery layer before converting vector artwork."); return null }
         val centered = source.copy()
         val matrix = Matrix().apply { setTranslate(-vectorDocument.w / 2f, -vectorDocument.h / 2f) }
         centered.transform(matrix)
-        val targetLayer = session.design.layers.firstOrNull { !it.locked }
-        if (targetLayer == null) { toast("Unlock an embroidery layer before converting vector artwork."); return }
+        return centered to targetLayer
+    }
+
+    private fun convertSelectedVector(type: StitchType) {
+        val (source, targetLayer) = selectedVectorForConversion() ?: return
         val conversion = VectorStitchAdapter.convertPath(
-            centered, session.design.nextObjectId,
-            targetLayer.id,
+            source, session.design.nextObjectId, targetLayer.id,
             session.activeThread, type, StitchParams(),
         )
         val embroidery = conversion.embroideryObject
@@ -520,6 +529,31 @@ class MainActivity : Activity() {
         val warning = conversion.warnings.firstOrNull()
         toast(if (warning == null) "Converted selected vector to ${type.label}. Original vector retained." else "Converted. $warning")
         refreshPanels()
+    }
+
+    private fun applyVectorBatchConversion(conversion: VectorStitchAdapter.BatchConversion) {
+        if (!conversion.succeeded) { toast(conversion.warnings.joinToString(" ")); return }
+        session.addExternalObjects(conversion.embroideryObjects)
+        val detail = conversion.warnings.firstOrNull()
+        val message = "Created ${conversion.embroideryObjects.size} ${conversion.stitchType?.label ?: "embroidery"} object(s). Original vector retained."
+        toast(if (detail == null) message else "$message $detail")
+        refreshPanels()
+    }
+
+    private fun convertSelectedVectorSatin() {
+        val (source, targetLayer) = selectedVectorForConversion() ?: return
+        val conversion = VectorStitchAdapter.convertSatinColumns(
+            source, session.design.nextObjectId, targetLayer.id, session.activeThread, StitchParams()
+        )
+        applyVectorBatchConversion(conversion)
+    }
+
+    private fun convertSelectedVectorAuto() {
+        val (source, targetLayer) = selectedVectorForConversion() ?: return
+        val conversion = VectorStitchAdapter.convertAuto(
+            source, session.design.nextObjectId, targetLayer.id, session.activeThread, StitchParams()
+        )
+        applyVectorBatchConversion(conversion)
     }
 
     private fun showPresetMenu(anchor: View) {
