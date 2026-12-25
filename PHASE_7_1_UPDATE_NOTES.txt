@@ -1,0 +1,28 @@
+StitchDraw by Topz — Phase 7.1 Core Integrity Update
+
+Included source changes:
+- digitizing-engine/src/main/kotlin/com/topz/stitchdraw/digitizing/DigitizingSession.kt
+  * Adds a central isObjectEditable(id) layer-lock policy.
+  * Blocks transforms, deletion, duplication, reordering, stitch-type changes,
+    thread reassignment, and stitch-parameter changes for objects on locked layers.
+  * Prevents whole-design sequence optimization from reordering any design that
+    contains a locked-layer object.
+  * Routes per-object parameter updates through ProfessionalStitchEditor and adds
+    an atomic multi-object applyProfessionalSettings() session API.
+- digitizing-engine/src/test/kotlin/com/topz/stitchdraw/digitizing/SessionTest.kt
+  * Adds regression tests for locked-layer mutation protection and batch professional
+    settings (including locked/missing selections and single-step undo).
+- app/src/main/kotlin/com/topz/stitchdraw/app/PanelContents.kt
+  * Shows a read-only warning for selected objects on locked layers and disables
+    editing controls until the layer is unlocked.
+
+Apply:
+Extract this ZIP into the root of the StitchDraw repository and allow the three
+listed files to overwrite their existing counterparts. Do not replace or delete
+app/stitchdraw.keystore. No signing configuration or keystore is included.
+
+Validation:
+The Gradle unit-test task could not run in this environment because the Gradle
+8.14.3 distribution was not cached and network access to services.gradle.org was
+unavailable. Run: ./gradlew :digitizing-engine:test
+Then run the normal Android CI build on GitHub.

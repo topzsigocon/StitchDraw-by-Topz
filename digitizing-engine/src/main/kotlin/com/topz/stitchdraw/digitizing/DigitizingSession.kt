@@ -82,6 +82,12 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
     fun removeListener(l: Listener) { listeners.remove(l) }
     private fun changed() { for (l in listeners.toList()) l.onSessionChanged() }
 
+    /** A single policy gate for every operation that mutates an existing embroidery object. */
+    fun isObjectEditable(id: Int): Boolean {
+        val obj = design.obj(id) ?: return false
+        return design.layers.firstOrNull { it.id == obj.layerId }?.locked != true
+    }
+
     // ---- tool state ---------------------------------------------------------------------------
 
     fun selectTool(t: DigitizingTool) {
@@ -144,6 +150,11 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
      * current order is already as good. Always returns the before/after numbers.
      */
     fun optimizeSequence(): com.topz.stitchdraw.embroidery.SequenceResult {
+        // Reordering the whole sequence would silently move objects on locked layers.
+        if (design.objects.any { !isObjectEditable(it.id) }) {
+            val measured = com.topz.stitchdraw.embroidery.Sequencer.optimize(design)
+            return com.topz.stitchdraw.embroidery.SequenceResult(design.objects, measured.before, measured.before, false)
+        }
         val r = com.topz.stitchdraw.embroidery.Sequencer.optimize(design)
         if (r.changed) { commit(design.copy(objects = r.objects)); changed() }
         return r
@@ -171,6 +182,7 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
     fun previewTransform(t: ObjectTransform) {
         val base = transformBase ?: return
         val id = selectedObjectId ?: return
+        if (!isObjectEditable(id)) { cancelTransform(); return }
         val o = base.obj(id) ?: return
         design = base.replaceObject(ObjectTransform.apply(o, t))
         changed()
@@ -248,7 +260,7 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
     }
 
     fun deleteObject(id: Int) {
-        if (design.obj(id) == null) return
+        if (!isObjectEditable(id)) return
         commit(design.removeObject(id))
         if (selectedObjectId == id) selectedObjectId = null
         changed()
@@ -256,6 +268,7 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
 
     fun duplicateObject(id: Int, offsetMm: Vec2 = Vec2(2f, 2f)): DesignObject? {
         val o = design.obj(id) ?: return null
+        if (!isObjectEditable(id)) return null
         val copy = o.copy(id = design.nextObjectId, name = o.name + " copy", path = o.path.map { it + offsetMm })
         commit(design.addObject(copy))
         selectedObjectId = copy.id
@@ -264,12 +277,14 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
     }
 
     fun moveObject(id: Int, delta: Int) {
+        if (!isObjectEditable(id)) return
         val next = design.moveObject(id, delta)
         if (next === design) return
         commit(next); changed()
     }
 
     fun changeStitchType(id: Int, type: StitchType) {
+        if (!isObjectEditable(id)) return
         val o = design.obj(id) ?: return
         if (o.type == type) return
         commit(design.replaceObject(o.copy(type = type, name = o.name.replace(o.type.label, type.label))))
@@ -277,15 +292,29 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
     }
 
     fun setObjectThread(id: Int, thread: Int) {
+        if (!isObjectEditable(id)) return
         val o = design.obj(id) ?: return
         if (thread !in design.threads.indices || o.threadIndex == thread) return
         commit(design.replaceObject(o.copy(threadIndex = thread))); changed()
     }
 
     fun setObjectParams(id: Int, p: StitchParams) {
+        if (!isObjectEditable(id)) return
         val o = design.obj(id) ?: return
         if (o.params == p) return
-        commit(design.replaceObject(o.copy(params = p))); changed()
+        val settings = com.topz.stitchdraw.embroidery.ProfessionalStitchSettings.from(p)
+        val result = com.topz.stitchdraw.embroidery.ProfessionalStitchEditor.applyToObject(design, id, settings)
+        if (result.changed) { commit(result.design); changed() }
+    }
+
+    /** Applies one validated professional settings set to many objects as a single undo step. */
+    fun applyProfessionalSettings(
+        ids: Set<Int>,
+        settings: com.topz.stitchdraw.embroidery.ProfessionalStitchSettings,
+    ): com.topz.stitchdraw.embroidery.StitchEditResult {
+        val result = com.topz.stitchdraw.embroidery.ProfessionalStitchEditor.apply(design, ids, settings)
+        if (result.changed) { commit(result.design); changed() }
+        return result
     }
 
     fun addThread(t: ThreadColor): Int {

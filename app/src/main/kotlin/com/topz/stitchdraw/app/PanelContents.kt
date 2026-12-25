@@ -141,10 +141,12 @@ object PanelContents {
         val sel = s.selectedObjectId
         addView(btn(c, "↶ Undo", Theme.ACCENT, s.canUndo) { s.undo() })
         addView(btn(c, "↷ Redo", Theme.ACCENT, s.canRedo) { s.redo() })
-        addView(btn(c, "⧉ Duplicate", Theme.OK, sel != null) { s.duplicateObject(sel!!) })
-        addView(btn(c, "▲ Bring forward", Theme.WARN, sel != null) { s.moveObject(sel!!, +1) })
-        addView(btn(c, "▼ Send backward", Theme.WARN, sel != null) { s.moveObject(sel!!, -1) })
-        addView(btn(c, "🗑 Delete", Theme.DANGER, sel != null) { s.deleteObject(sel!!) })
+        val editable = sel != null && s.isObjectEditable(sel)
+        if (sel != null && !editable) addView(c.label("🔒 This object is on a locked layer. Unlock the layer to edit it.", 12f, Theme.WARN))
+        addView(btn(c, "⧉ Duplicate", Theme.OK, editable) { s.duplicateObject(sel!!) })
+        addView(btn(c, "▲ Bring forward", Theme.WARN, editable) { s.moveObject(sel!!, +1) })
+        addView(btn(c, "▼ Send backward", Theme.WARN, editable) { s.moveObject(sel!!, -1) })
+        addView(btn(c, "🗑 Delete", Theme.DANGER, editable) { s.deleteObject(sel!!) })
     }
 
     // ---- managers -----------------------------------------------------------------------------------
@@ -223,6 +225,11 @@ object PanelContents {
         val s = env.session
         val sel = s.selectedObjectId?.let { s.design.obj(it) }
         val p = sel?.params ?: s.params
+        if (sel != null && !s.isObjectEditable(sel.id)) {
+            addView(c.label("🔒 ${sel.name} is protected by a locked layer.", 13f, Theme.WARN))
+            addView(c.label("Unlock its layer in Layer Manager before changing stitch settings.", 12f, Theme.TEXT_DIM))
+            return@simple
+        }
         addView(c.label(if (sel != null) "Editing: ${sel.name}" else "Defaults for new objects", 12f, Theme.ACCENT)); addGap()
         val lenLabel = c.label("Stitch length: %.1f mm".format(p.stitchLengthMm), 13f)
         addView(lenLabel)
@@ -297,15 +304,17 @@ object PanelContents {
         val o = s.selectedObjectId?.let { s.design.obj(it) }
         if (o == null) { addView(c.label("Select an object to see its properties.", 12f, Theme.TEXT_DIM)); return@simple }
         val thread = s.design.threads.getOrNull(o.threadIndex)
+        val editable = s.isObjectEditable(o.id)
         addView(kv(c, "Name", o.name))
         addView(kv(c, "Stitch type", o.type.label))
         addView(kv(c, "Points", o.path.size.toString()))
         addView(kv(c, "Path length", "%.1f mm".format(com.topz.stitchdraw.vector.Polyline.length(o.path))))
         addView(kv(c, "Thread", thread?.let { "${it.name} ${it.hex}" } ?: "-"))
         addView(kv(c, "Layer", s.design.layers.firstOrNull { it.id == o.layerId }?.name ?: "-"))
+        if (!editable) addView(c.label("🔒 Locked layer — read only", 12f, Theme.WARN))
         addGap()
         StitchType.values().forEach { t ->
-            addView(btn(c, (if (t == o.type) "● " else "") + t.label, Theme.ACCENT, t != o.type) { s.changeStitchType(o.id, t) })
+            addView(btn(c, (if (t == o.type) "● " else "") + t.label, Theme.ACCENT, editable && t != o.type) { s.changeStitchType(o.id, t) })
         }
     }
 
