@@ -1,0 +1,107 @@
+run=51725299593 commit=7281ba9 build-job=success
+
+=== JOBS OF THIS RUN ===
+159901395972  build  completed  success
+159902021100  report  in_progress  null
+
+=== STEPS OF THE BUILD JOB ===
+1. Set up job: success
+2. Run actions/checkout@v5: success
+3. Check that the project is unpacked: success
+4. Run actions/setup-java@v5: success
+5. Run gradle/actions/setup-gradle@v4: success
+6. Make wrapper executable: success
+7. Unit tests (engines + workspace): success
+8. Build debug APK: success
+9. Publish APK artifact: success
+10. Publish gradle logs: success
+11. Publish test reports: success
+12. Fail the job if tests or build failed: skipped
+22. Post Run gradle/actions/setup-gradle@v4: success
+23. Post Run actions/setup-java@v5: success
+24. Post Run actions/checkout@v5: success
+25. Complete job: success
+
+=== API ERRORS (if any) ===
+
+=== FILES IN THE REPO ROOT AT THIS COMMIT ===
+.
+..
+.git
+.github
+.gitignore
+PHASE_7_1_UPDATE_NOTES.txt
+README.md
+UPDATE_NOTES.txt
+app
+build.gradle.kts
+core
+digitizing-engine
+docs
+embroidery-engine
+export-engine
+file-engine
+gradle
+gradle.properties
+gradlew
+gradlew.bat
+rendering-engine
+settings.gradle.kts
+tools
+vector-art-engine
+vector-engine
+workspace
+
+=== ERROR LINES IN THE BUILD JOB LOG ===
+
+=== LAST 40 LINES OF THE BUILD JOB LOG ===
+> Task :vector-art-engine:generateDebugAssets UP-TO-DATE
+> Task :vector-art-engine:packageDebugAssets
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :vector-art-engine:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:mergeDebugAssets
+> Task :rendering-engine:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:compressDebugAssets FROM-CACHE
+> Task :app:desugarDebugFileDependencies FROM-CACHE
+> Task :rendering-engine:processDebugJavaRes UP-TO-DATE
+> Task :vector-art-engine:processDebugJavaRes UP-TO-DATE
+> Task :rendering-engine:bundleLibRuntimeToDirDebug
+> Task :vector-art-engine:bundleLibRuntimeToDirDebug
+> Task :rendering-engine:mergeDebugJniLibFolders
+> Task :rendering-engine:mergeDebugNativeLibs NO-SOURCE
+> Task :vector-art-engine:mergeDebugJniLibFolders
+> Task :vector-art-engine:mergeDebugNativeLibs NO-SOURCE
+> Task :rendering-engine:copyDebugJniLibsProjectOnly
+> Task :vector-art-engine:copyDebugJniLibsProjectOnly
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics FROM-CACHE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:mergeExtDexDebug FROM-CACHE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeLibDexDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798173306619.json
+
+BUILD SUCCESSFUL in 5s
+85 actionable tasks: 23 executed, 4 from cache, 58 up-to-date
+
+=== RECENT RUNS OF ALL WORKFLOWS ===
+51725299593  Android CI  workflow_run    7281ba9
+51725258693  Unpack update.zip  push  success  d98a222
+51725258623  Android CI  push  success  d98a222
+51722694909  Android CI  workflow_run  success  78a22b2
+51722643298  Android CI  push  success  3f091ff
+51722643265  Unpack update.zip  push  success  3f091ff
+51546898909  Android CI  workflow_run  success  501e77a
+51546858249  Android CI  push  success  2755e57
