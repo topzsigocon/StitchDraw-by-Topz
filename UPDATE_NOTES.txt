@@ -1,13 +1,6 @@
-StitchDraw by Topz — Phase 6
+StitchDraw by Topz — Phase 7
+Additive Professional Stitch Editing foundation.
 
-Vector-to-Embroidery Digitizing
-- Added Auto Digitize (Satin / Tatami) for selected vector PATH objects.
-- Open paths convert to Running Stitch.
-- Thin closed shapes use the existing SatinSkeleton engine to generate one or more satin columns.
-- Broad closed regions fall back to hole-aware Tatami Fill.
-- Added explicit Satin Columns conversion command.
-- Added batch insertion in DigitizingSession so all columns from one vector conversion share one undo/redo step.
-- Original vector artwork remains editable and is retained after conversion.
-- Existing signing keystore and signing configuration are not changed.
-
-Build verification: local Gradle build could not run because services.gradle.org was unreachable. Verify Android CI and unit tests after applying this update.
+Copy/merge the contents into the repository root. This is a patch archive, not a full repository.
+Do not replace existing files wholesale. No signing key or signing configuration is included or changed.
+Run: ./gradlew :embroidery-engine:test :app:assembleDebug
