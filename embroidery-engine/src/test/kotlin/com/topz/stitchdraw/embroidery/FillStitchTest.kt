@@ -42,6 +42,41 @@ class FillStitchTest {
         assertTrue("satin returns to the start", withU.last().x < 1f)
     }
 
+
+    @Test fun satinUnderlayModesProduceDistinctPassCounts() {
+        val line = listOf(Vec2(0f, 0f), Vec2(20f, 0f))
+        fun generated(mode: UnderlayType) = StitchGenerator.generateRuns(
+            obj(StitchType.SATIN, line, StitchParams(widthMm = 5f, underlayType = mode))
+        ).flatten()
+        val none = generated(UnderlayType.NONE)
+        val center = generated(UnderlayType.CENTER_WALK)
+        val edge = generated(UnderlayType.EDGE_WALK)
+        val zigzag = generated(UnderlayType.ZIGZAG)
+        val combined = generated(UnderlayType.CENTER_AND_EDGE)
+        assertTrue(center.size > none.size)
+        assertTrue(edge.size > none.size)
+        assertTrue(zigzag.size > none.size)
+        assertTrue(combined.size > center.size)
+        assertTrue(combined.size > edge.size)
+    }
+
+    @Test fun legacyUnderlayFlagStillDisablesEveryUnderlayMode() {
+        val line = listOf(Vec2(0f, 0f), Vec2(20f, 0f))
+        val disabled = StitchGenerator.generateRuns(obj(StitchType.SATIN, line,
+            StitchParams(underlay = false, underlayType = UnderlayType.CENTER_AND_EDGE))).flatten()
+        val none = StitchGenerator.generateRuns(obj(StitchType.SATIN, line,
+            StitchParams(underlay = false, underlayType = UnderlayType.NONE))).flatten()
+        assertEquals(none, disabled)
+    }
+
+    @Test fun tatamiEdgeWalkAddsBoundaryUnderlay() {
+        val without = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square,
+            StitchParams(underlay = false))).flatten()
+        val with = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square,
+            StitchParams(underlay = true, underlayType = UnderlayType.EDGE_WALK))).flatten()
+        assertTrue(with.size > without.size)
+    }
+
     @Test fun tatamiStaysInsideShapeAndCoversIt() {
         val p = StitchParams(angleDeg = 0f, underlay = false, pullCompMm = 0f, densityMm = 0.5f, stitchLengthMm = 3f)
         val runs = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square, p))

@@ -290,6 +290,33 @@ object PanelContents {
                 text = "Underlay"; isChecked = p.underlay; setTextColor(Theme.TEXT)
                 setOnCheckedChangeListener { _, v -> commitParams(p.copy(underlay = v)) }
             })
+            addGap()
+            addView(TextView(c).apply { text = "Underlay pattern"; setTextColor(Theme.TEXT) })
+            val modes = UnderlayType.values().toList()
+            addView(Spinner(c).apply {
+                adapter = ArrayAdapter(c, android.R.layout.simple_spinner_dropdown_item, modes.map {
+                    when (it) {
+                        UnderlayType.NONE -> "None"
+                        UnderlayType.CENTER_WALK -> "Center Walk"
+                        UnderlayType.EDGE_WALK -> "Edge Walk"
+                        UnderlayType.ZIGZAG -> "Zigzag"
+                        UnderlayType.CENTER_AND_EDGE -> "Center + Edge"
+                    }
+                })
+                setSelection(modes.indexOf(p.underlayType).coerceAtLeast(0))
+                onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                    override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                        val selected = modes.getOrNull(position) ?: return
+                        if (selected != p.underlayType) commitParams(p.copy(underlayType = selected))
+                    }
+                }
+            })
+            if (type == StitchType.SATIN || type == StitchType.APPLIQUE) {
+                slider("Underlay inset", "mm", 0f, 2f, 0.05f, p.underlayInsetMm) {
+                    commitParams(p.copy(underlayInsetMm = it))
+                }
+            }
         }
         addGap()
         addView(sw("Tie-in (lock stitches at start)", p.tieIn) { v ->

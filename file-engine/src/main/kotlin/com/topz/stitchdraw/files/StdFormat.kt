@@ -116,7 +116,7 @@ object StdFormat {
                     "params" to mapOf(
                         "length" to o.params.stitchLengthMm, "tieIn" to o.params.tieIn, "tieOut" to o.params.tieOut,
                         "density" to o.params.densityMm, "width" to o.params.widthMm, "angle" to o.params.angleDeg,
-                        "underlay" to o.params.underlay, "pull" to o.params.pullCompMm,
+                        "underlay" to o.params.underlay, "underlayType" to o.params.underlayType.name,\n                        "underlayInset" to o.params.underlayInsetMm, "pull" to o.params.pullCompMm,
                     ),
                 )
             },

@@ -12,6 +12,8 @@ data class ProfessionalStitchSettings(
     val angleDeg: Float,
     val underlayEnabled: Boolean,
     val pullCompensationMm: Float,
+    val underlayType: UnderlayType = UnderlayType.CENTER_AND_EDGE,
+    val underlayInsetMm: Float = 0.35f,
 ) {
     init {
         require(stitchLengthMm.isFinite() && stitchLengthMm in StitchParams.MIN_LENGTH..StitchParams.MAX_LENGTH)
@@ -19,6 +21,7 @@ data class ProfessionalStitchSettings(
         require(satinWidthMm.isFinite() && satinWidthMm in StitchParams.MIN_WIDTH..StitchParams.MAX_WIDTH)
         require(angleDeg.isFinite())
         require(pullCompensationMm.isFinite() && pullCompensationMm in 0f..StitchParams.MAX_PULL)
+        require(underlayInsetMm.isFinite() && underlayInsetMm in 0f..StitchParams.MAX_UNDERLAY_INSET)
     }
 
     /** Normalize angle to [0, 180), since fill direction is equivalent after a half-turn. */
@@ -31,6 +34,8 @@ data class ProfessionalStitchSettings(
         widthMm = satinWidthMm,
         angleDeg = normalizedAngleDeg,
         underlay = underlayEnabled,
+        underlayType = if (underlayEnabled) underlayType else UnderlayType.NONE,
+        underlayInsetMm = underlayInsetMm,
         pullCompMm = pullCompensationMm,
     )
 
@@ -42,6 +47,8 @@ data class ProfessionalStitchSettings(
             angleDeg = params.angleDeg,
             underlayEnabled = params.underlay,
             pullCompensationMm = params.pullCompMm,
+            underlayType = params.underlayType,
+            underlayInsetMm = params.underlayInsetMm,
         )
 
         val DEFAULT = from(StitchParams())

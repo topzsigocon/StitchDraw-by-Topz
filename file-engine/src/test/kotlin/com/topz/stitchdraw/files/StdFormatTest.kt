@@ -120,7 +120,7 @@ class StdFormatTest {
 
 class StdFormatFillTest {
     @Test fun newParamsRoundTrip() {
-        val params = StitchParams(2.0f, true, false, densityMm = 0.55f, widthMm = 6.5f, angleDeg = 120f, underlay = false, pullCompMm = 0.45f)
+        val params = StitchParams(2.0f, true, false, densityMm = 0.55f, widthMm = 6.5f, angleDeg = 120f, underlay = true, underlayType = UnderlayType.ZIGZAG, underlayInsetMm = 0.65f, pullCompMm = 0.45f)
         val d = EmbroideryDesign().addObject(DesignObject(1, "S", StitchType.SATIN, listOf(Vec2(0f, 0f), Vec2(10f, 0f)), 0, 1, params))
             .addObject(DesignObject(2, "T", StitchType.TATAMI, listOf(Vec2(0f, 0f), Vec2(10f, 0f), Vec2(5f, 8f)), 1, 1, params))
         val back = StdFormat.decode(StdFormat.encode(StdProject("x", d))).design

@@ -4,3 +4,36 @@ Additive Professional Stitch Editing foundation.
 Copy/merge the contents into the repository root. This is a patch archive, not a full repository.
 Do not replace existing files wholesale. No signing key or signing configuration is included or changed.
 Run: ./gradlew :embroidery-engine:test :app:assembleDebug
+
+
+StitchDraw by Topz — Phase 7.2: Underlay Control & Persistence
+
+This patch builds on the uploaded repository baseline (including its Phase 7.1 layer-lock integrity work).
+
+Included:
+- Adds UnderlayType strategies: NONE, CENTER_WALK, EDGE_WALK, ZIGZAG, CENTER_AND_EDGE.
+- Satin generation now emits the selected underlay passes before the top satin pass.
+- Tatami generation supports edge-walk, perpendicular zigzag underlay, and combined edge + zigzag underlay. CENTER_WALK is intentionally a no-op for general filled regions because they do not have a single meaningful centerline.
+- Adds adjustable satin/applique underlay inset (0–2 mm).
+- Exposes underlay pattern and inset controls in Stitch Properties.
+- Persists underlay type and inset in .STD. Existing projects with no new fields load with CENTER_AND_EDGE and 0.35 mm defaults.
+- Extends ProfessionalStitchSettings and adds regression tests for generation, editor settings, and .STD round-trip.
+- Keeps the legacy underlay boolean: false disables all underlay strategies.
+
+Files changed:
+- embroidery-engine/src/main/kotlin/com/topz/stitchdraw/embroidery/Model.kt
+- embroidery-engine/src/main/kotlin/com/topz/stitchdraw/embroidery/Fill.kt
+- embroidery-engine/src/main/kotlin/com/topz/stitchdraw/embroidery/ProfessionalStitchEditor.kt
+- embroidery-engine/src/test/kotlin/com/topz/stitchdraw/embroidery/FillStitchTest.kt
+- embroidery-engine/src/test/kotlin/com/topz/stitchdraw/embroidery/ProfessionalStitchEditorTest.kt
+- file-engine/src/main/kotlin/com/topz/stitchdraw/files/StdFormat.kt
+- file-engine/src/test/kotlin/com/topz/stitchdraw/files/StdFormatTest.kt
+- app/src/main/kotlin/com/topz/stitchdraw/app/PanelContents.kt
+
+Apply by extracting this ZIP into the repository root and allowing listed files to overwrite.
+Do not replace app/stitchdraw.keystore or signing configuration. This patch contains no keystore.
+
+Validation status:
+- Source-level consistency and ZIP integrity checked.
+- Full Gradle tests/build not run in this environment; verify with GitHub Actions.
+- Embroidery settings are design-dependent. Always preview stitch count, underlay, and machine limits before exporting to a real machine.

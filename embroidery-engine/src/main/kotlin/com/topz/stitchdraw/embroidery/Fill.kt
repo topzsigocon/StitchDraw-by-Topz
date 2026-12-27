@@ -85,22 +85,41 @@ internal object Satin {
             along(path, p.stitchLengthMm).map { it.pos + Vec2(-it.tangent.y, it.tangent.x) * ((half - inset) * side) }
 
         val runs = ArrayList<List<Vec2>>()
-        var atEnd = false                        // where the last pass finished: false = path start
-        if (underlay) {
-            val centre = along(path, p.stitchLengthMm).map { it.pos }
-            runs.add(centre); atEnd = true
-            if (half * 2f > 4f) {                // wide column: add edge walks (right edge back, left edge out)
-                runs.add(edge(+1f, 0.4f).reversed()); atEnd = false
-                runs.add(edge(-1f, 0.4f)); atEnd = true
+        val mode = if (underlay && p.underlay) p.underlayType else UnderlayType.NONE
+        val inset = p.underlayInsetMm.coerceIn(0f, half)
+        val underlaySamples = along(path, p.stitchLengthMm)
+        when (mode) {
+            UnderlayType.NONE -> Unit
+            UnderlayType.CENTER_WALK -> runs.add(underlaySamples.map { it.pos })
+            UnderlayType.EDGE_WALK -> {
+                runs.add(edge(+1f, inset))
+                runs.add(edge(-1f, inset).reversed())
+            }
+            UnderlayType.ZIGZAG -> {
+                val cross = underlaySamples.mapIndexed { i, sample ->
+                    sample.pos + Vec2(-sample.tangent.y, sample.tangent.x) *
+                        (if (i % 2 == 0) 1f else -1f) * (half - inset)
+                }
+                runs.add(cross)
+            }
+            UnderlayType.CENTER_AND_EDGE -> {
+                runs.add(underlaySamples.map { it.pos })
+                if (half * 2f > 2f) {
+                    runs.add(edge(+1f, inset))
+                    runs.add(edge(-1f, inset).reversed())
+                }
             }
         }
-        val zig = samples.mapIndexed { i, s ->
-            s.pos + Vec2(-s.tangent.y, s.tangent.x) * (if (i % 2 == 0) half else -half)
+        val zig = samples.mapIndexed { i, sample ->
+            sample.pos + Vec2(-sample.tangent.y, sample.tangent.x) * (if (i % 2 == 0) half else -half)
         }
-        val top = if (atEnd) zig.reversed() else zig
-        // pieces of one object are connected by stitches that sit under the satin; start of top = end of last pass
+        val top = if (runs.isEmpty()) zig else {
+            // Reverse top pass when the last underlay pass ends at the opposite end.
+            val last = runs.lastOrNull()?.lastOrNull()
+            if (last != null && last.distanceTo(path.last()) < last.distanceTo(path.first())) zig else zig.reversed()
+        }
         if (runs.isEmpty()) return listOf(top)
-        runs[runs.lastIndex] = runs.last() + top
+        runs.add(top)
         return merge(runs)
     }
 
@@ -116,7 +135,20 @@ internal object Tatami {
     fun generate(poly: List<Vec2>, holes: List<List<Vec2>>, p: StitchParams): List<List<Vec2>> {
         val contours = listOf(poly) + holes
         val runs = ArrayList<List<Vec2>>()
-        if (p.underlay) runs.addAll(fill(contours, angleDeg = p.angleDeg + 90f, spacing = 2.5f, length = 3.5f, ext = 0f, brick = false))
+        if (p.underlay) when (p.underlayType) {
+            UnderlayType.NONE -> Unit
+            UnderlayType.CENTER_WALK -> Unit // no meaningful centreline exists for a general filled region
+            UnderlayType.EDGE_WALK -> {
+                val edge = Polyline.resample(poly + poly.first(), 2.0f)
+                if (edge.size >= 2) runs.add(edge)
+            }
+            UnderlayType.ZIGZAG -> runs.addAll(fill(contours, p.angleDeg + 90f, spacing = 2.5f, length = 3.5f, ext = 0f, brick = false))
+            UnderlayType.CENTER_AND_EDGE -> {
+                val edge = Polyline.resample(poly + poly.first(), 2.0f)
+                if (edge.size >= 2) runs.add(edge)
+                runs.addAll(fill(contours, p.angleDeg + 90f, spacing = 2.5f, length = 3.5f, ext = 0f, brick = false))
+            }
+        }
         runs.addAll(fill(contours, p.angleDeg, p.densityMm, p.stitchLengthMm.coerceAtLeast(1.0f), p.pullCompMm, brick = true))
         return joinRuns(runs, contours)
     }

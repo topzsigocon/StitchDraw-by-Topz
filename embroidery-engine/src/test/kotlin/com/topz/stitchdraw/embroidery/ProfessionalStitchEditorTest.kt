@@ -28,6 +28,18 @@ class ProfessionalStitchEditorTest {
         assertEquals(listOf(10), result.updatedIds)
     }
 
+
+    @Test fun appliesDetailedUnderlaySettings() {
+        val settings = ProfessionalStitchSettings(
+            2.5f, 0.4f, 3f, 45f, true, 0.2f,
+            underlayType = UnderlayType.ZIGZAG,
+            underlayInsetMm = 0.6f,
+        )
+        val result = ProfessionalStitchEditor.apply(design(), setOf(10), settings)
+        assertEquals(UnderlayType.ZIGZAG, result.design.obj(10)!!.params.underlayType)
+        assertEquals(0.6f, result.design.obj(10)!!.params.underlayInsetMm)
+    }
+
     @Test fun lockedLayersAreNeverModified() {
         val before = design()
         val result = ProfessionalStitchEditor.apply(before, setOf(10, 11), ProfessionalStitchSettings.DEFAULT)
