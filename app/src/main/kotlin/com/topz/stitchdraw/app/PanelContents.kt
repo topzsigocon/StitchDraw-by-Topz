@@ -4,6 +4,8 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
@@ -12,6 +14,7 @@ import com.topz.stitchdraw.digitizing.DigitizingSession
 import com.topz.stitchdraw.digitizing.DigitizingTool
 import com.topz.stitchdraw.embroidery.Hoop
 import com.topz.stitchdraw.embroidery.StitchType
+import com.topz.stitchdraw.embroidery.UnderlayType
 import com.topz.stitchdraw.workspace.ContextMenus
 import com.topz.stitchdraw.workspace.PanelId
 import com.topz.stitchdraw.workspace.ToolMenuKind
@@ -154,8 +157,7 @@ object PanelContents {
     private fun objectManager(env: StudioEnv) = simple(env) {
         val c = context
         val d = env.session.design
-        if (d.objects.isEmpty()) addView(c.label("No objects yet.
-Pick a stitch tool and tap the canvas.", 12f, Theme.TEXT_DIM))
+        if (d.objects.isEmpty()) addView(c.label("No objects yet.\\nPick a stitch tool and tap the canvas.", 12f, Theme.TEXT_DIM))
         d.objects.asReversed().forEach { o ->
             val selected = env.session.selectedObjectId == o.id
             val row = wrapRow(c).apply {

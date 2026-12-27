@@ -1,0 +1,11 @@
+StitchDraw by Topz — Phase 7.2 Hotfix 2
+
+Fixes based on the latest uploaded repository:
+1. Corrected the broken multiline Kotlin string in PanelContents.kt.
+2. Added missing Android widget imports (ArrayAdapter and Spinner) and UnderlayType import.
+3. Updated StitchPlanner to split every sewn movement into machine-safe increments, including tie-in/tie-off movements.
+   Each emitted STITCH command is constrained to +/-121 machine units per axis.
+4. Added a regression test for long sewing movements and DST-class per-axis limits.
+
+No Gradle files, application ID, signing configuration, or keystore are included or modified.
+Apply this ZIP at the repository root and run the Android CI workflow.

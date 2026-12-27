@@ -98,6 +98,23 @@ object StitchPlanner {
             out.add(StitchPoint(x, y, cmd)); threadAt.add(thread); objectAt.add(objId); curX = x; curY = y
         }
 
+        /**
+         * Emit a sewn segment as machine-safe increments. DST-class formats limit each
+         * axis delta to +/-121 units (12.1 mm). This also covers tie-in/tie-off stitches.
+         */
+        fun emitStitch(x: Int, y: Int, thread: Int, objId: Int = curObj) {
+            val dx = x - curX
+            val dy = y - curY
+            val steps = maxOf(1, kotlin.math.ceil(maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)) / 121.0).toInt())
+            val startX = curX
+            val startY = curY
+            for (step in 1..steps) {
+                val nx = startX + ((dx.toDouble() * step) / steps).roundToInt()
+                val ny = startY + ((dy.toDouble() * step) / steps).roundToInt()
+                if (nx != curX || ny != curY) emit(nx, ny, StitchCommand.STITCH, thread, objId)
+            }
+        }
+
         val hiddenLayers = design.layers.filter { !it.visible }.map { it.id }.toSet()
         for (obj in design.objects) {
             if (obj.layerId in hiddenLayers || obj.path.size < 2) continue
@@ -125,27 +142,27 @@ object StitchPlanner {
             val lock = (options.lockStitchMm * UNITS_PER_MM).roundToInt()
             if (obj.params.tieIn && lock > 0) {
                 val (dx, dy) = unitToward(pts[0], pts[1], lock)
-                emit(sx + dx, sy + dy, StitchCommand.STITCH, thread)
-                emit(sx, sy, StitchCommand.STITCH, thread)
-                emit(sx + dx, sy + dy, StitchCommand.STITCH, thread)
+                emitStitch(sx + dx, sy + dy, thread)
+                emitStitch(sx, sy, thread)
+                emitStitch(sx + dx, sy + dy, thread)
             }
-            for (i in 1 until pts.size) emit(pts[i].first, pts[i].second, StitchCommand.STITCH, thread)
+            for (i in 1 until pts.size) emitStitch(pts[i].first, pts[i].second, thread)
             // further runs of the same object (fills that cannot be linked inside the shape)
             for (r in runs.drop(1)) {
                 if (r.isEmpty()) { emit(curX, curY, StitchCommand.STOP, thread); continue }
                 val d = hypot((r[0].first - curX).toDouble(), (r[0].second - curY).toDouble()) / UNITS_PER_MM
                 if (d > options.trimDistanceMm) { emit(curX, curY, StitchCommand.TRIM, thread); trims++ }
                 if (d > 0.0) { emit(r[0].first, r[0].second, StitchCommand.JUMP, thread); jumps++ }
-                for (i in 1 until r.size) emit(r[i].first, r[i].second, StitchCommand.STITCH, thread)
+                for (i in 1 until r.size) emitStitch(r[i].first, r[i].second, thread)
             }
             val tail = runs.last { it.isNotEmpty() }
             if (obj.params.tieOut && lock > 0) {
                 val last = tail.last(); val prev = tail[tail.size - 2]
                 val (dx, dy) = unitToward(last, prev, lock)
-                emit(last.first + dx, last.second + dy, StitchCommand.STITCH, thread)
-                emit(last.first, last.second, StitchCommand.STITCH, thread)
-                emit(last.first + dx, last.second + dy, StitchCommand.STITCH, thread)
-                emit(last.first, last.second, StitchCommand.STITCH, thread)
+                emitStitch(last.first + dx, last.second + dy, thread)
+                emitStitch(last.first, last.second, thread)
+                emitStitch(last.first + dx, last.second + dy, thread)
+                emitStitch(last.first, last.second, thread)
             }
             haveStitched = true
         }

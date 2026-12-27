@@ -133,6 +133,24 @@ class FillStitchTest {
         assertTrue(plan.stats.stitchCount > 500)
     }
 
+    @Test fun plannerSplitsLongSewingMovesIntoMachineSafeStitches() {
+        val longLine = listOf(Vec2(0f, 0f), Vec2(80f, 45f))
+        val design = EmbroideryDesign().addObject(
+            obj(StitchType.RUNNING, longLine, StitchParams(stitchLengthMm = 12.1f, tieIn = true, tieOut = true))
+        )
+        val plan = StitchPlanner.plan(design)
+        var px = 0
+        var py = 0
+        for (point in plan.stitches) {
+            if (point.cmd == StitchCommand.STITCH) {
+                assertTrue("X delta exceeds DST limit: ${point.x - px}", abs(point.x - px) <= 121)
+                assertTrue("Y delta exceeds DST limit: ${point.y - py}", abs(point.y - py) <= 121)
+            }
+            px = point.x
+            py = point.y
+        }
+    }
+
     @Test fun fillWithTooFewPointsFallsBackToRunning() {
         val pts = StitchGenerator.generate(obj(StitchType.TATAMI, listOf(Vec2(0f, 0f), Vec2(10f, 0f))))
         assertTrue(pts.size >= 2)
