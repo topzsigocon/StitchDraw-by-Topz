@@ -1,0 +1,18 @@
+StitchDraw by Topz — Phase 7.3 Optimizer Hotfix 2
+
+Fix:
+- Corrected short-point filtering that could remove sharp corners when one adjacent segment was short and the other was long.
+- A point is now removable only when it is both close to the neighbour-to-neighbour segment and the incoming/outgoing travel directions are nearly parallel (within approximately 10 degrees).
+- Preserves endpoints, short meaningful corners, and locked-layer objects.
+- Retains the existing closed-path minimum-point safeguard and sequence optimization rules.
+
+Files changed:
+- embroidery-engine/src/main/kotlin/com/topz/stitchdraw/embroidery/StitchOptimizer.kt
+
+Apply:
+- Extract this ZIP into the repository root, allowing the file to merge/overwrite.
+- Commit and push to main, then run Android CI.
+- Confirm :embroidery-engine:test and the full Android CI workflow pass.
+
+No application ID, signing configuration, keystore, Gradle configuration, or unrelated source files are changed.
+Full Android build has not been run in this environment.

@@ -31,6 +31,8 @@ data class StitchOptimizationResult(
  * optimization is delegated to [Sequencer], which protects overlap order across thread colours.
  */
 object StitchOptimizer {
+    private const val MIN_DIRECTION_COSINE = 0.985f
+
     fun optimize(
         design: EmbroideryDesign,
         options: StitchOptimizationOptions = StitchOptimizationOptions(),
@@ -72,10 +74,13 @@ object StitchOptimizer {
             val incoming = distance(previous, current)
             val outgoing = distance(current, next)
             val deviation = distanceToSegment(current, previous, next)
-            // Only discard a short point if it lies almost on the segment joining its neighbours.
-            // This deliberately keeps sharp corners and small but meaningful embroidery details.
+            // Distance from the chord alone is not enough: a short leg followed by a long
+            // perpendicular leg can still sit close to the chord (and look falsely redundant).
+            // Require the two travel directions to be almost parallel as well as close to the
+            // chord, so corners and deliberate direction changes are retained.
+            val directionallyStraight = isNearlyCollinear(previous, current, next)
             val redundant = (incoming < options.minSegmentMm || outgoing < options.minSegmentMm) &&
-                deviation <= options.straightnessToleranceMm
+                directionallyStraight && deviation <= options.straightnessToleranceMm
             if (!redundant) result.add(current)
         }
         result.add(points.last())
@@ -84,6 +89,20 @@ object StitchOptimizer {
     }
 
     private fun distance(a: Vec2, b: Vec2): Float = hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble()).toFloat()
+
+    /** True only when both path legs travel in almost the same direction (within ~10 degrees). */
+    private fun isNearlyCollinear(previous: Vec2, current: Vec2, next: Vec2): Boolean {
+        val ax = current.x - previous.x
+        val ay = current.y - previous.y
+        val bx = next.x - current.x
+        val by = next.y - current.y
+        val aLength = hypot(ax.toDouble(), ay.toDouble())
+        val bLength = hypot(bx.toDouble(), by.toDouble())
+        if (aLength <= 1e-6 || bLength <= 1e-6) return false
+        val dot = ax.toDouble() * bx.toDouble() + ay.toDouble() * by.toDouble()
+        val cosine = (dot / (aLength * bLength)).toFloat()
+        return cosine >= MIN_DIRECTION_COSINE
+    }
 
     private fun distanceToSegment(p: Vec2, a: Vec2, b: Vec2): Float {
         val dx = b.x - a.x
