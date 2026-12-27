@@ -154,7 +154,8 @@ object PanelContents {
     private fun objectManager(env: StudioEnv) = simple(env) {
         val c = context
         val d = env.session.design
-        if (d.objects.isEmpty()) addView(c.label("No objects yet.\nPick a stitch tool and tap the canvas.", 12f, Theme.TEXT_DIM))
+        if (d.objects.isEmpty()) addView(c.label("No objects yet.
+Pick a stitch tool and tap the canvas.", 12f, Theme.TEXT_DIM))
         d.objects.asReversed().forEach { o ->
             val selected = env.session.selectedObjectId == o.id
             val row = wrapRow(c).apply {

@@ -72,6 +72,10 @@ data class StitchParams(
     /** Tatami row angle in degrees. */
     val angleDeg: Float = 45f,
     val underlay: Boolean = true,
+    /** Underlay path strategy used by satin and tatami generators. */
+    val underlayType: UnderlayType = UnderlayType.CENTER_AND_EDGE,
+    /** Distance to inset underlay from the satin column edge (mm). */
+    val underlayInsetMm: Float = 0.35f,
     /** Extra width (satin) or row extension (tatami) that compensates for fabric pull (mm). */
     val pullCompMm: Float = 0.2f,
 ) {
@@ -79,7 +83,8 @@ data class StitchParams(
         require(stitchLengthMm in MIN_LENGTH..MAX_LENGTH) { "stitch length out of range" }
         require(densityMm in MIN_DENSITY..MAX_DENSITY) { "density out of range" }
         require(widthMm in MIN_WIDTH..MAX_WIDTH) { "width out of range" }
-        require(pullCompMm in 0f..MAX_PULL) { "pull compensation out of range" }\n        require(underlayInsetMm.isFinite() && underlayInsetMm in 0f..MAX_UNDERLAY_INSET) { "underlay inset out of range" }
+        require(pullCompMm in 0f..MAX_PULL) { "pull compensation out of range" }
+        require(underlayInsetMm.isFinite() && underlayInsetMm in 0f..MAX_UNDERLAY_INSET) { "underlay inset out of range" }
     }
     companion object {
         const val MIN_LENGTH = 0.3f
@@ -88,7 +93,8 @@ data class StitchParams(
         const val MAX_DENSITY = 4.0f
         const val MIN_WIDTH = 0.5f
         const val MAX_WIDTH = 12.0f    // a satin column must fit one machine stitch
-        const val MAX_PULL = 1.5f\n        const val MAX_UNDERLAY_INSET = 2.0f
+        const val MAX_PULL = 1.5f
+        const val MAX_UNDERLAY_INSET = 2.0f
     }
 }
 

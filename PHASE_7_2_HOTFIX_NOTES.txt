@@ -1,0 +1,11 @@
+StitchDraw Phase 7.2 Hotfix
+
+Fixes:
+- Removes malformed literal backslash-n sequences from Kotlin sources.
+- Adds missing underlayType and underlayInsetMm properties to StitchParams.
+- Completes backward-compatible .STD deserialization for underlay settings.
+- Normalizes the panel empty-state message newline.
+
+Apply by extracting at the repository root and committing the three source replacements.
+Do not replace or delete app/stitchdraw.keystore or signing configuration.
+Run Android CI after applying. A full Android Gradle build has not been verified in this environment.

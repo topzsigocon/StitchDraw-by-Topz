@@ -116,7 +116,8 @@ object StdFormat {
                     "params" to mapOf(
                         "length" to o.params.stitchLengthMm, "tieIn" to o.params.tieIn, "tieOut" to o.params.tieOut,
                         "density" to o.params.densityMm, "width" to o.params.widthMm, "angle" to o.params.angleDeg,
-                        "underlay" to o.params.underlay, "underlayType" to o.params.underlayType.name,\n                        "underlayInset" to o.params.underlayInsetMm, "pull" to o.params.pullCompMm,
+                        "underlay" to o.params.underlay, "underlayType" to o.params.underlayType.name,
+                        "underlayInset" to o.params.underlayInsetMm, "pull" to o.params.pullCompMm,
                     ),
                 )
             },
@@ -165,6 +166,11 @@ object StdFormat {
                 widthMm = pm["width"].asDouble(3.0).toFloat().coerceIn(StitchParams.MIN_WIDTH, StitchParams.MAX_WIDTH),
                 angleDeg = pm["angle"].asDouble(45.0).toFloat(),
                 underlay = pm["underlay"].asBool(true),
+                underlayType = runCatching {
+                    UnderlayType.valueOf(pm["underlayType"].asString("CENTER_AND_EDGE"))
+                }.getOrDefault(UnderlayType.CENTER_AND_EDGE),
+                underlayInsetMm = pm["underlayInset"].asDouble(0.35).toFloat()
+                    .coerceIn(0f, StitchParams.MAX_UNDERLAY_INSET),
                 pullCompMm = pm["pull"].asDouble(0.2).toFloat().coerceIn(0f, StitchParams.MAX_PULL),
             )
             val type = StitchType.values().firstOrNull { it.name == m["type"].asString() } ?: StitchType.RUNNING
