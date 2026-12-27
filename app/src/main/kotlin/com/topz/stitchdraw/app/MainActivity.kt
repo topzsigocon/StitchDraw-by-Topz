@@ -289,6 +289,7 @@ class MainActivity : Activity() {
         m.menu.add(0, 12, 12, "Add text / lettering…")
         m.menu.add(0, 13, 13, "Restore from backup…")
         m.menu.add(0, 14, 14, "Optimize stitch order")
+        m.menu.add(0, 16, 16, "Optimize stitches…")
         m.menu.add(0, 11, 11, "Import SVG / image / PDF…")
         m.menu.add(1, 15, 15, "About / Diagnostics…")
         m.setOnMenuItemClickListener {
@@ -312,6 +313,11 @@ class MainActivity : Activity() {
                     val r = session.optimizeSequence()
                     toast(if (!r.changed) "Stitch order is already efficient"
                         else "Thread changes ${r.before.colorChanges} → ${r.after.colorChanges}, jump travel ${r.before.travelMm.toInt()} → ${r.after.travelMm.toInt()} mm. Undo restores the old order.")
+                }
+                16 -> {
+                    val r = session.optimizeStitches()
+                    toast(if (!r.changed) "No safe stitch cleanup needed"
+                        else "Removed ${r.removedPoints} redundant points${if (r.sequenceChanged) "; stitch order improved" else ""}. Undo restores the original design.")
                 }
                 4, 5, 6, 7, 8, 9, 10 -> {
                     if (session.plan.stitches.isEmpty()) toast("Nothing to export yet - digitize something first")

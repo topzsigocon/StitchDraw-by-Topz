@@ -160,6 +160,16 @@ class DigitizingSession(initial: EmbroideryDesign = EmbroideryDesign()) {
         return r
     }
 
+    /** Conservative geometry cleanup plus safe stitch-order optimization, committed as one undo step. */
+    fun optimizeStitches(
+        options: com.topz.stitchdraw.embroidery.StitchOptimizationOptions =
+            com.topz.stitchdraw.embroidery.StitchOptimizationOptions(),
+    ): com.topz.stitchdraw.embroidery.StitchOptimizationResult {
+        val result = com.topz.stitchdraw.embroidery.StitchOptimizer.optimize(design, options)
+        if (result.changed) { commit(result.design); changed() }
+        return result
+    }
+
     // ---- transform (move / scale / rotate / mirror) ---------------------------------------------
 
     private var transformBase: EmbroideryDesign? = null
