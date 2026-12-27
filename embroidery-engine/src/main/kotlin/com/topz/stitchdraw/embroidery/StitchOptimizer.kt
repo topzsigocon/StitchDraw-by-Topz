@@ -62,7 +62,7 @@ object StitchOptimizer {
     }
 
     private fun simplify(points: List<Vec2>, options: StitchOptimizationOptions): List<Vec2> {
-        if (points.size <= 3 || options.minSegmentMm <= 0f) return points
+        if (points.size <= 2 || options.minSegmentMm <= 0f) return points
         val result = ArrayList<Vec2>(points.size)
         result.add(points.first())
         for (i in 1 until points.lastIndex) {

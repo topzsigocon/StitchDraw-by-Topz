@@ -1,0 +1,15 @@
+StitchDraw by Topz — Phase 7.3 Optimizer Hotfix
+
+Fix:
+- Allow simplification of 3-point paths. Previously simplify() returned early for points.size <= 3, so a path with exactly one intermediate point could never be optimized.
+- The existing short-segment + straightness checks still protect sharp corners.
+- Endpoints remain preserved.
+- Closed paths retain the existing minimum-point safeguard.
+
+Apply:
+- Extract this ZIP into the repository root.
+- Commit and push to main.
+- Run Android CI and inspect the embroidery-engine tests.
+
+No signing keystore, application ID, Gradle files, or signing configuration are included or modified.
+Full Android build has not been run in this environment.
