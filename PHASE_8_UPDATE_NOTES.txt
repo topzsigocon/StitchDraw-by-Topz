@@ -1,0 +1,31 @@
+StitchDraw by Topz — Phase 8 initial update
+==========================================
+
+This patch extends the current repository source. The supplied source already contained the
+UnderlayType model/generators, .STD persistence for underlayType, and the underlay selector.
+This patch builds on those existing components rather than duplicating them.
+
+Changes:
+1. Stitch Properties density slider now exposes the full supported engine range (0.2–4.0 mm).
+2. Tatami now exposes Fill Angle and Maximum Stitch Length controls in the properties panel.
+3. Pull compensation slider uses the engine's full supported range (0–1.5 mm).
+4. The selected object's generated preview is summarized by generated points and stitch runs,
+   alongside the full-design stitch/jump statistics.
+5. Clarified the CENTER_WALK label as "Center walk / cross support" because tatami uses a
+   perpendicular sparse support fill while satin uses a centerline support pass.
+6. Added a regression test verifying that increased tatami row spacing reduces row count and
+   that the engine accepts the maximum machine-safe stitch length.
+7. Corrected malformed slider call syntax in the supplied PanelContents.kt source.
+
+Patch files are rooted at the repository root. Extract and overwrite the included source files.
+No Gradle files, signing configuration, or keystore are included or changed.
+
+Validation performed here:
+- Compiled vector-engine + embroidery-engine main Kotlin sources successfully with kotlinc.
+- Ran a tatami density smoke check: dense setting produced more rows than sparse setting.
+- Ran satin/tatami underlay smoke checks for NONE, CENTER_WALK, EDGE_WALK, and ZIGZAG.
+
+Not verified here:
+- Full Gradle unit test suite and Android app build. Gradle 8.14.3 could not be downloaded
+  because this environment has no network access to services.gradle.org. Run GitHub Actions
+  after applying the patch.

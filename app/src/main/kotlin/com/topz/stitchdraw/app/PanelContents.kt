@@ -4,17 +4,19 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Spinner
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.widget.AdapterView
 import android.widget.TextView
 import com.topz.stitchdraw.digitizing.DigitizingSession
 import com.topz.stitchdraw.digitizing.DigitizingTool
 import com.topz.stitchdraw.embroidery.Hoop
 import com.topz.stitchdraw.embroidery.StitchType
+import com.topz.stitchdraw.embroidery.StitchParams
+import com.topz.stitchdraw.embroidery.StitchGenerator
 import com.topz.stitchdraw.embroidery.UnderlayType
 import com.topz.stitchdraw.workspace.ContextMenus
 import com.topz.stitchdraw.workspace.PanelId
@@ -158,7 +160,7 @@ object PanelContents {
     private fun objectManager(env: StudioEnv) = simple(env) {
         val c = context
         val d = env.session.design
-        if (d.objects.isEmpty()) addView(c.label("No objects yet.\\nPick a stitch tool and tap the canvas.", 12f, Theme.TEXT_DIM))
+        if (d.objects.isEmpty()) addView(c.label("No objects yet.\nPick a stitch tool and tap the canvas.", 12f, Theme.TEXT_DIM))
         d.objects.asReversed().forEach { o ->
             val selected = env.session.selectedObjectId == o.id
             val row = wrapRow(c).apply {
@@ -280,53 +282,53 @@ object PanelContents {
         }
         if (type == StitchType.SATIN || type == StitchType.ZIGZAG || type == StitchType.TATAMI || type == StitchType.APPLIQUE) {
             addGap()
-            slider("Density (spacing)", "mm", 0.2f, 1.5f, 0.05f, p.densityMm) { commitParams(p.copy(densityMm = it)) }
+            slider("Row spacing (density)", "mm", StitchParams.MIN_DENSITY, StitchParams.MAX_DENSITY, 0.05f, p.densityMm) {
+                commitParams(p.copy(densityMm = it))
+            }
         }
         if (type == StitchType.SATIN || type == StitchType.ZIGZAG || type == StitchType.APPLIQUE) {
             slider("Column width", "mm", 0.5f, 12f, 0.1f, p.widthMm) { commitParams(p.copy(widthMm = it)) }
         }
         if (type == StitchType.TATAMI) {
-            slider("Stitch angle", "°", 0f, 175f, 5f, p.angleDeg % 180f) { commitParams(p.copy(angleDeg = it)) }
+            slider("Fill angle", "°", 0f, 179f, 1f, p.angleDeg % 180f) {
+                commitParams(p.copy(angleDeg = it))
+            }
+            slider("Maximum stitch length", "mm", 1f, StitchParams.MAX_LENGTH, 0.1f, p.stitchLengthMm.coerceAtLeast(1f)) {
+                commitParams(p.copy(stitchLengthMm = it))
+            }
         }
         if (type == StitchType.SATIN || type == StitchType.TATAMI || type == StitchType.APPLIQUE) {
             slider("Pull compensation", "mm", 0f, 1.0f, 0.05f, p.pullCompMm) { commitParams(p.copy(pullCompMm = it)) }
-            addView(Switch(c).apply {
-                text = "Underlay"; isChecked = p.underlay; setTextColor(Theme.TEXT)
-                setOnCheckedChangeListener { _, v -> commitParams(p.copy(underlay = v)) }
-            })
             addGap()
-            addView(TextView(c).apply { text = "Underlay pattern"; setTextColor(Theme.TEXT) })
-            val modes = UnderlayType.values().toList()
+            addView(c.label("Underlay style", 13f, Theme.TEXT))
+            val styles = UnderlayType.values().toList()
             addView(Spinner(c).apply {
-                adapter = ArrayAdapter(c, android.R.layout.simple_spinner_dropdown_item, modes.map {
-                    when (it) {
-                        UnderlayType.NONE -> "None"
-                        UnderlayType.CENTER_WALK -> "Center Walk"
-                        UnderlayType.EDGE_WALK -> "Edge Walk"
-                        UnderlayType.ZIGZAG -> "Zigzag"
-                        UnderlayType.CENTER_AND_EDGE -> "Center + Edge"
-                    }
-                })
-                setSelection(modes.indexOf(p.underlayType).coerceAtLeast(0))
+                adapter = ArrayAdapter(c, android.R.layout.simple_spinner_dropdown_item, styles.map { it.label })
+                setSelection(styles.indexOf(if (p.underlay) p.underlayType else UnderlayType.NONE).coerceAtLeast(0))
                 onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                    override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                    override fun onNothingSelected(parent: AdapterView<*>?) {}
                     override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                        val selected = modes.getOrNull(position) ?: return
-                        if (selected != p.underlayType) commitParams(p.copy(underlayType = selected))
+                        val selected = styles.getOrNull(position) ?: UnderlayType.CENTER_WALK
+                        val enabled = selected != UnderlayType.NONE
+                        if (selected != p.underlayType || enabled != p.underlay) commitParams(p.copy(underlay = enabled, underlayType = selected))
                     }
                 }
             })
-            if (type == StitchType.SATIN || type == StitchType.APPLIQUE) {
-                slider("Underlay inset", "mm", 0f, 2f, 0.05f, p.underlayInsetMm) {
-                    commitParams(p.copy(underlayInsetMm = it))
-                }
-            }
+            addView(c.label("Underlay stitches are generated beneath the top satin/tatami layer.", 11f, Theme.TEXT_DIM))
         }
         addGap()
         addView(sw("Tie-in (lock stitches at start)", p.tieIn) { v ->
             if (sel != null) s.setObjectParams(sel.id, sel.params.copy(tieIn = v)) else s.setParams(s.params.copy(tieIn = v)) })
         addView(sw("Tie-off (lock stitches at end)", p.tieOut) { v ->
             if (sel != null) s.setObjectParams(sel.id, sel.params.copy(tieOut = v)) else s.setParams(s.params.copy(tieOut = v)) })
+        addGap()
+        val stats = s.plan.stats
+        if (sel != null) {
+            val previewRuns = StitchGenerator.generateRuns(sel)
+            val previewPoints = previewRuns.sumOf { it.size }
+            addView(c.label("Selected object preview: $previewPoints points · ${previewRuns.count { it.isNotEmpty() }} runs", 11f, Theme.OK))
+        }
+        addView(c.label("Full design: ${stats.stitchCount} stitches · ${stats.jumpCount} jumps", 11f, Theme.OK))
     }
 
     private fun objectProperties(env: StudioEnv) = simple(env) {

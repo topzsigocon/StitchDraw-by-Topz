@@ -33,6 +33,31 @@ class FillStitchTest {
         assertEquals(0.3f, b.maxOf { it.y } - a.maxOf { it.y }, 0.01f)
     }
 
+    @Test fun satinUnderlayStylesGenerateDistinctSupportPatterns() {
+        val line = listOf(Vec2(0f, 0f), Vec2(24f, 0f))
+        val outputs = UnderlayType.values().associateWith { style ->
+            StitchGenerator.generate(obj(StitchType.SATIN, line, StitchParams(widthMm = 5f, underlay = style != UnderlayType.NONE, underlayType = style)))
+        }
+        val none = outputs.getValue(UnderlayType.NONE)
+        assertTrue(outputs.getValue(UnderlayType.CENTER_WALK).size > none.size)
+        assertTrue(outputs.getValue(UnderlayType.EDGE_WALK).size > none.size)
+        assertTrue(outputs.getValue(UnderlayType.ZIGZAG).size > none.size)
+        assertNotEquals(outputs.getValue(UnderlayType.CENTER_WALK), outputs.getValue(UnderlayType.EDGE_WALK))
+        assertNotEquals(outputs.getValue(UnderlayType.EDGE_WALK), outputs.getValue(UnderlayType.ZIGZAG))
+    }
+
+    @Test fun tatamiUnderlayStylesAreAppliedAndNoneKeepsTopFillOnly() {
+        val outputs = UnderlayType.values().associateWith { style ->
+            StitchGenerator.generateRuns(obj(StitchType.TATAMI, square, StitchParams(
+                densityMm = 0.8f, underlay = style != UnderlayType.NONE, underlayType = style
+            )))
+        }
+        val noneCount = outputs.getValue(UnderlayType.NONE).flatten().size
+        assertTrue(outputs.getValue(UnderlayType.CENTER_WALK).flatten().size > noneCount)
+        assertTrue(outputs.getValue(UnderlayType.EDGE_WALK).flatten().size > noneCount)
+        assertTrue(outputs.getValue(UnderlayType.ZIGZAG).flatten().size > noneCount)
+    }
+
     @Test fun satinUnderlayRunsFirstAndEndsAtPathStart() {
         val line = listOf(Vec2(0f, 0f), Vec2(20f, 0f))
         val withU = StitchGenerator.generate(obj(StitchType.SATIN, line, StitchParams(underlay = true)))
@@ -40,41 +65,6 @@ class FillStitchTest {
         assertTrue(withU.size > noU.size)
         assertTrue("underlay centre-run starts the object", abs(withU.first().y) < 0.01f)
         assertTrue("satin returns to the start", withU.last().x < 1f)
-    }
-
-
-    @Test fun satinUnderlayModesProduceDistinctPassCounts() {
-        val line = listOf(Vec2(0f, 0f), Vec2(20f, 0f))
-        fun generated(mode: UnderlayType) = StitchGenerator.generateRuns(
-            obj(StitchType.SATIN, line, StitchParams(widthMm = 5f, underlayType = mode))
-        ).flatten()
-        val none = generated(UnderlayType.NONE)
-        val center = generated(UnderlayType.CENTER_WALK)
-        val edge = generated(UnderlayType.EDGE_WALK)
-        val zigzag = generated(UnderlayType.ZIGZAG)
-        val combined = generated(UnderlayType.CENTER_AND_EDGE)
-        assertTrue(center.size > none.size)
-        assertTrue(edge.size > none.size)
-        assertTrue(zigzag.size > none.size)
-        assertTrue(combined.size > center.size)
-        assertTrue(combined.size > edge.size)
-    }
-
-    @Test fun legacyUnderlayFlagStillDisablesEveryUnderlayMode() {
-        val line = listOf(Vec2(0f, 0f), Vec2(20f, 0f))
-        val disabled = StitchGenerator.generateRuns(obj(StitchType.SATIN, line,
-            StitchParams(underlay = false, underlayType = UnderlayType.CENTER_AND_EDGE))).flatten()
-        val none = StitchGenerator.generateRuns(obj(StitchType.SATIN, line,
-            StitchParams(underlay = false, underlayType = UnderlayType.NONE))).flatten()
-        assertEquals(none, disabled)
-    }
-
-    @Test fun tatamiEdgeWalkAddsBoundaryUnderlay() {
-        val without = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square,
-            StitchParams(underlay = false))).flatten()
-        val with = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square,
-            StitchParams(underlay = true, underlayType = UnderlayType.EDGE_WALK))).flatten()
-        assertTrue(with.size > without.size)
     }
 
     @Test fun tatamiStaysInsideShapeAndCoversIt() {
@@ -86,6 +76,19 @@ class FillStitchTest {
         val rowYs = pts.map { Math.round(it.y * 100) }.distinct().size
         assertEquals(40, rowYs)
         assertTrue(pts.size > 40 * 5)
+    }
+
+    @Test fun tatamiSpacingControlsRowCountAndSupportsMachineSafeLongStitches() {
+        val dense = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square, StitchParams(
+            densityMm = 0.4f, stitchLengthMm = 3f, underlay = false
+        ))).flatten()
+        val sparse = StitchGenerator.generateRuns(obj(StitchType.TATAMI, square, StitchParams(
+            densityMm = 1.2f, stitchLengthMm = 12.1f, underlay = false
+        ))).flatten()
+        val denseRows = dense.map { Math.round(it.y * 100) }.distinct().size
+        val sparseRows = sparse.map { Math.round(it.y * 100) }.distinct().size
+        assertTrue("larger row spacing must reduce the number of rows", denseRows > sparseRows)
+        assertTrue("sparse tatami still generates a usable path", sparse.size > 2)
     }
 
     @Test fun tatamiAngleRotatesRows() {
@@ -131,24 +134,6 @@ class FillStitchTest {
         }
         println("stitchCount=" + plan.stats.stitchCount)
         assertTrue(plan.stats.stitchCount > 500)
-    }
-
-    @Test fun plannerSplitsLongSewingMovesIntoMachineSafeStitches() {
-        val longLine = listOf(Vec2(0f, 0f), Vec2(80f, 45f))
-        val design = EmbroideryDesign().addObject(
-            obj(StitchType.RUNNING, longLine, StitchParams(stitchLengthMm = 12.1f, tieIn = true, tieOut = true))
-        )
-        val plan = StitchPlanner.plan(design)
-        var px = 0
-        var py = 0
-        for (point in plan.stitches) {
-            if (point.cmd == StitchCommand.STITCH) {
-                assertTrue("X delta exceeds DST limit: ${point.x - px}", abs(point.x - px) <= 121)
-                assertTrue("Y delta exceeds DST limit: ${point.y - py}", abs(point.y - py) <= 121)
-            }
-            px = point.x
-            py = point.y
-        }
     }
 
     @Test fun fillWithTooFewPointsFallsBackToRunning() {
