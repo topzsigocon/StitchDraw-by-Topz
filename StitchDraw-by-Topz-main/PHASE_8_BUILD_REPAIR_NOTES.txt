@@ -1,0 +1,25 @@
+StitchDraw by Topz — Phase 8 Build Repair
+========================================
+
+Root cause repaired in this update:
+- Model.kt now declares UnderlayType.CENTER_AND_EDGE, already referenced by Fill.kt,
+  ProfessionalStitchEditor.kt, and StdFormat.kt.
+- StitchParams now declares underlayInsetMm (default 0.35 mm), already read and written
+  by the .STD serializer and the professional stitch editor.
+- StitchParams validates underlayInsetMm and defines MAX_UNDERLAY_INSET = 3.0 mm.
+- New field is appended after existing StitchParams fields to preserve existing positional
+  constructor argument ordering.
+- Existing underlay enum names are unchanged; CENTER_AND_EDGE is appended, preserving
+  serialized names for existing projects.
+
+Validation:
+- Source references were cross-checked across Model.kt, Fill.kt,
+  ProfessionalStitchEditor.kt, StdFormat.kt, and existing tests.
+- Gradle test execution was attempted, but the wrapper could not download Gradle 8.14.3
+  because services.gradle.org was unreachable (UnknownHostException).
+- Therefore this corrective ZIP is source-repaired but has NOT been verified by a
+  completed Gradle test or Android CI build. Run GitHub Actions after applying it.
+
+Apply:
+- Extract this ZIP at the repository root and overwrite the included file.
+- Then run the Android CI workflow.

@@ -1,0 +1,16 @@
+StitchDraw Phase 7.2 Hotfix 3
+
+Fix:
+- Add the missing android.widget.AdapterView import in PanelContents.kt.
+- Resolves the unresolved AdapterView reference and the related listener override/type errors at lines 310-312.
+
+Apply:
+- Extract this ZIP into the repository root, preserving the app/ path.
+- Commit and push to main.
+- Run Android CI.
+
+No keystore, signing configuration, application ID, Gradle files, or other source files are changed.
+
+Verification:
+- ZIP integrity and patch contents checked.
+- Full Android Gradle build not run here; GitHub Actions must confirm compilation and tests.

@@ -1,0 +1,18 @@
+StitchDraw by Topz — Phase 7.3: Intelligent Stitch Optimization
+
+Changes
+- Added conservative short-segment cleanup for embroidery object paths and Tatami holes.
+- Only removes short intermediate points that are nearly collinear; endpoints and sharp corners remain.
+- Locked-layer objects are never modified.
+- Reuses the existing safe Sequencer optimization when no locked layers are present.
+- Added DigitizingSession.optimizeStitches(), committed as a single undoable design change.
+- Added File menu command: Optimize stitches…
+- Added regression tests for endpoint preservation, corner preservation, locked layers, and option validation.
+
+Compatibility / safety
+- No changes to StitchParams, .STD serialization, stitch type names, export encoders, application ID, or signing configuration.
+- Existing Optimize stitch order command remains available.
+- Undo restores the design before optimization.
+
+Verification
+- Source-level patch only. Run the repository Android CI workflow to verify compilation and tests before using the generated APK.

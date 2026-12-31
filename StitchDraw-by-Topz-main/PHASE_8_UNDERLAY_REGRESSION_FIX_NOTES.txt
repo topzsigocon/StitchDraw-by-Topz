@@ -1,0 +1,24 @@
+StitchDraw by Topz — Phase 8 Underlay Regression Fix
+
+Files included:
+- embroidery-engine/src/main/kotlin/com/topz/stitchdraw/embroidery/Model.kt
+- embroidery-engine/src/main/kotlin/com/topz/stitchdraw/embroidery/Fill.kt
+
+Fixes:
+1. Keeps the Phase 8 underlay model definitions introduced by the prior build repair:
+   CENTER_AND_EDGE, underlayInsetMm, and MAX_UNDERLAY_INSET.
+2. Fixes satin sewing direction after the underlay. The top satin pass now starts
+   at the endpoint of the final underlay pass and returns toward the original
+   path start, satisfying satinUnderlayRunsFirstAndEndsAtPathStart.
+3. Implements Tatami CENTER_WALK as a sparse perpendicular support fill.
+   A general filled region has no unique centreline, so this is the practical
+   cross-support equivalent and ensures CENTER_WALK adds support stitches.
+
+No tests were weakened or changed. No Gradle files, application ID, signing
+configuration, keystore, or unrelated modules were changed.
+
+Validation limitation:
+The Gradle wrapper could not download Gradle 8.14.3 because this environment
+cannot resolve services.gradle.org. A local kotlinc compilation attempt also
+exceeded the execution time limit. GitHub Actions must perform the authoritative
+embroidery-engine test and Android build verification.
