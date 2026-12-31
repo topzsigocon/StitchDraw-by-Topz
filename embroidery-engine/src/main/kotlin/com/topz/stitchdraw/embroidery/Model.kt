@@ -34,7 +34,8 @@ enum class UnderlayType(val label: String) {
     NONE("None"),
     CENTER_WALK("Center walk / cross support"),
     EDGE_WALK("Edge walk"),
-    ZIGZAG("Zigzag underlay");
+    ZIGZAG("Zigzag underlay"),
+    CENTER_AND_EDGE("Center + edge support");
 
     companion object {
         fun fromName(value: String?): UnderlayType = values().firstOrNull { it.name == value } ?: CENTER_WALK
@@ -79,12 +80,15 @@ data class StitchParams(
     val pullCompMm: Float = 0.2f,
     /** Detailed underlay style. Kept after legacy fields to preserve positional constructor compatibility. */
     val underlayType: UnderlayType = if (underlay) UnderlayType.CENTER_WALK else UnderlayType.NONE,
+    /** Inset from the satin column edge for edge-based underlay passes (mm). */
+    val underlayInsetMm: Float = 0.35f,
 ) {
     init {
         require(stitchLengthMm in MIN_LENGTH..MAX_LENGTH) { "stitch length out of range" }
         require(densityMm in MIN_DENSITY..MAX_DENSITY) { "density out of range" }
         require(widthMm in MIN_WIDTH..MAX_WIDTH) { "width out of range" }
         require(pullCompMm in 0f..MAX_PULL) { "pull compensation out of range" }
+        require(underlayInsetMm.isFinite() && underlayInsetMm in 0f..MAX_UNDERLAY_INSET) { "underlay inset out of range" }
     }
     companion object {
         const val MIN_LENGTH = 0.3f
@@ -94,6 +98,8 @@ data class StitchParams(
         const val MIN_WIDTH = 0.5f
         const val MAX_WIDTH = 12.0f    // a satin column must fit one machine stitch
         const val MAX_PULL = 1.5f
+        /** Maximum supported underlay inset, in millimetres. */
+        const val MAX_UNDERLAY_INSET = 3.0f
     }
 }
 
