@@ -116,7 +116,11 @@ internal object Satin {
         val top = if (runs.isEmpty()) zig else {
             // Reverse top pass when the last underlay pass ends at the opposite end.
             val last = runs.lastOrNull()?.lastOrNull()
-            if (last != null && last.distanceTo(path.last()) < last.distanceTo(path.first())) zig else zig.reversed()
+            // The top satin pass must begin where the final underlay pass ended,
+            // then return to the original path start. Underlay centre/edge passes
+            // are generated from path.first() toward path.last(), so reverse the
+            // top zigzag when that is the nearer endpoint.
+            if (last != null && last.distanceTo(path.last()) < last.distanceTo(path.first())) zig.reversed() else zig
         }
         if (runs.isEmpty()) return listOf(top)
         runs.add(top)
@@ -137,7 +141,13 @@ internal object Tatami {
         val runs = ArrayList<List<Vec2>>()
         if (p.underlay) when (p.underlayType) {
             UnderlayType.NONE -> Unit
-            UnderlayType.CENTER_WALK -> Unit // no meaningful centreline exists for a general filled region
+            // A filled region has no single centreline. Use a sparse support
+            // pass perpendicular to the top fill angle as the practical tatami
+            // equivalent of a centre-walk underlay.
+            UnderlayType.CENTER_WALK -> runs.addAll(fill(
+                contours, p.angleDeg + 90f, spacing = 2.5f,
+                length = 3.5f, ext = 0f, brick = false
+            ))
             UnderlayType.EDGE_WALK -> {
                 val edge = Polyline.resample(poly + poly.first(), 2.0f)
                 if (edge.size >= 2) runs.add(edge)
