@@ -6,12 +6,30 @@ import org.junit.Test
 class WorkspaceTest {
     private fun ctrl() = WorkspaceController(WorkspacePresets.default())
 
+    @Test fun bottomPanelPresetMovesEveryPanelToBottomWithoutRemovingAny() {
+        val layout = WorkspacePresets.create(WorkspacePresets.BOTTOM_PANEL)!!
+        assertEquals(PanelId.values().toSet(), layout.panels.keys)
+        assertTrue(layout.panels.values.all { it.zone == DockZone.BOTTOM })
+        assertTrue(layout.panels.values.all { it.open && it.collapsed })
+        assertTrue(layout.exclusiveExpand)
+        assertTrue(layout.panels.values.none { it.zone == DockZone.LEFT || it.zone == DockZone.RIGHT })
+    }
+
     @Test fun collapseAndExpandDockedPanel() {
         val c = ctrl()
         assertTrue(c.dispatch(WorkspaceAction.SetCollapsed(PanelId.THREAD_COLORS, true)))
         assertTrue(c.layout.panel(PanelId.THREAD_COLORS).collapsed)
         c.dispatch(WorkspaceAction.ToggleCollapsed(PanelId.THREAD_COLORS))
         assertFalse(c.layout.panel(PanelId.THREAD_COLORS).collapsed)
+    }
+
+    @Test fun bottomPanelPresetKeepsOnlyOnePanelContentExpanded() {
+        val c = WorkspaceController(WorkspacePresets.create(WorkspacePresets.BOTTOM_PANEL)!!)
+        c.dispatch(WorkspaceAction.ToggleCollapsed(PanelId.DRAWING_TOOLS))
+        assertFalse(c.layout.panel(PanelId.DRAWING_TOOLS).collapsed)
+        c.dispatch(WorkspaceAction.Open(PanelId.OBJECT_MANAGER))
+        assertFalse(c.layout.panel(PanelId.OBJECT_MANAGER).collapsed)
+        assertTrue(c.layout.panel(PanelId.DRAWING_TOOLS).collapsed)
     }
 
     @Test fun noOpDoesNotNotify() {

@@ -83,8 +83,10 @@ object WorkspacePresets {
     const val STITCH_EDITING = "Stitch Editing"
     const val COLOR_EDITING = "Color Editing"
     const val FULL_SCREEN = "Full Screen"
+    /** All panel icons share one horizontally scrollable bottom dock; panel contents float over the canvas. */
+    const val BOTTOM_PANEL = "Bottom Panel"
 
-    val builtInNames = listOf(COMPACT, MENU, BEGINNER, DIGITIZING, PROFESSIONAL, STITCH_EDITING, COLOR_EDITING, FULL_SCREEN)
+    val builtInNames = listOf(COMPACT, MENU, BEGINNER, DIGITIZING, PROFESSIONAL, STITCH_EDITING, COLOR_EDITING, FULL_SCREEN, BOTTOM_PANEL)
 
     fun isBuiltIn(name: String) = name in builtInNames
 
@@ -98,6 +100,7 @@ object WorkspacePresets {
         focus: Boolean = false,
         iconScale: Float = 1f,
         floating: Map<PanelId, NRect> = emptyMap(),
+        forceZone: DockZone? = null,
         style: LayoutStyle = LayoutStyle.DOCKED,
         exclusive: Boolean = false,
     ): WorkspaceLayout {
@@ -105,7 +108,7 @@ object WorkspacePresets {
         val counters = HashMap<DockZone, Int>()
         for (id in PanelId.values()) {
             val floatRect = floating[id]
-            val zone = if (floatRect != null) DockZone.FLOATING else id.defaultZone
+            val zone = if (floatRect != null) DockZone.FLOATING else (forceZone ?: id.defaultZone)
             val order = counters.merge(zone, 1, Int::plus)!! - 1
             panels[id] = PanelState(
                 id = id, zone = zone, order = order,
@@ -157,6 +160,15 @@ object WorkspacePresets {
             name, UserMode.PROFESSIONAL,
             visible = setOf(PanelId.THREAD_COLORS, PanelId.OBJECT_MANAGER, PanelId.LAYER_MANAGER, PanelId.SELECTION_TOOLS),
             zoneSize = WorkspaceLayout.DEFAULT_ZONE_SIZE + (DockZone.RIGHT to 0.34f)
+        )
+        // All existing panel icons move to one bottom dock. Expanded panel contents overlay the canvas.
+        BOTTOM_PANEL -> build(
+            name, UserMode.PROFESSIONAL,
+            visible = PanelId.values().toSet(),
+            collapsed = PanelId.values().toSet(),
+            zoneSize = WorkspaceLayout.DEFAULT_ZONE_SIZE + (DockZone.BOTTOM to 0.30f),
+            forceZone = DockZone.BOTTOM,
+            exclusive = true
         )
         // Focus mode hides all chrome; the panels stay open+collapsed so leaving focus restores a usable workspace.
         FULL_SCREEN -> {

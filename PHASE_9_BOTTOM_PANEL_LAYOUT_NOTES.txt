@@ -1,0 +1,25 @@
+StitchDraw by Topz - Phase 9: Bottom Panel Layout
+
+ADDITIVE WORKSPACE UPDATE
+
+Changes:
+- Adds a new built-in workspace preset named "Bottom Panel".
+- Assigns all 13 existing panel IDs to the bottom dock without removing or replacing any panel.
+- Uses a horizontally scrollable bottom icon dock so every existing panel icon remains accessible on narrow screens.
+- Keeps panel icons visible in the bottom dock even when a panel's content is temporarily closed; tapping a closed icon reopens it.
+- Starts with all panel contents collapsed. Expanding a panel displays its existing content over the canvas and collapses other bottom-dock contents.
+- Uses exclusive expansion geometry so opening panel content does not further resize the canvas; only the bottom icon dock reserves workspace height.
+- Existing workspace presets and panel IDs remain available.
+
+Files changed:
+- workspace/src/main/kotlin/com/topz/stitchdraw/workspace/WorkspaceLayout.kt
+- workspace/src/main/kotlin/com/topz/stitchdraw/workspace/WorkspaceReducer.kt
+- workspace/src/test/kotlin/com/topz/stitchdraw/workspace/WorkspaceTest.kt
+- app/src/main/kotlin/com/topz/stitchdraw/app/WorkspaceHost.kt
+
+Validation:
+- Compiled the workspace preset/reducer source subset with kotlinc successfully.
+- Ran a direct preset/reducer smoke check: all 13 panel IDs are assigned to BOTTOM, initially collapsed, and opening a second panel collapses the first.
+- Full Gradle tests and Android compilation were not run: Gradle 8.14.3 could not be downloaded because services.gradle.org was unreachable (UnknownHostException).
+
+Signing keystore, Gradle configuration, app identity, embroidery engine, and existing panel content files are not modified.

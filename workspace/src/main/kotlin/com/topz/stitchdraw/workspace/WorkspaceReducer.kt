@@ -26,8 +26,7 @@ object WorkspaceReducer {
             cur
         }
 
-        is WorkspaceAction.Open -> update(l, a.id) { it.copy(open = true, collapsed = false, minimized = false) }
-            .let { if (it.panel(a.id).zone == DockZone.FLOATING) raise(it, a.id) else it }
+        is WorkspaceAction.Open -> openPanel(l, a.id)
         is WorkspaceAction.Close -> update(l, a.id) { if (it.pinned) it else it.copy(open = false, maximized = false) }
 
         is WorkspaceAction.Dock -> dock(l, a.id, a.zone, a.index)
@@ -89,6 +88,18 @@ object WorkspaceReducer {
 
     private fun setCollapsed(l: WorkspaceLayout, id: PanelId, collapsed: Boolean) =
         update(l, id) { if (it.zone == DockZone.FLOATING || it.pinned) it else it.copy(collapsed = collapsed) }
+
+    private fun openPanel(l: WorkspaceLayout, id: PanelId): WorkspaceLayout {
+        var next = update(l, id) { it.copy(open = true, collapsed = false, minimized = false) }
+        if (next.panel(id).zone == DockZone.FLOATING) return raise(next, id)
+        // Bottom Panel preset keeps a single expanded content panel over the canvas at a time.
+        if (l.name == WorkspacePresets.BOTTOM_PANEL && next.panel(id).zone == DockZone.BOTTOM) {
+            for (other in next.inZone(DockZone.BOTTOM)) {
+                if (other.id != id && !other.collapsed) next = setCollapsed(next, other.id, true)
+            }
+        }
+        return next
+    }
 
     private fun raise(l: WorkspaceLayout, id: PanelId): WorkspaceLayout {
         val p = l.panels[id] ?: return l

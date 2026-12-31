@@ -105,6 +105,10 @@ class WorkspaceHost(
 
     private fun smallLayout(l: WorkspaceLayout) = l.style == LayoutStyle.MENU || l.exclusiveExpand
 
+    /** The bottom-panel preset keeps every panel tab present, including temporarily closed panels. */
+    private fun zonePanels(l: WorkspaceLayout, z: DockZone) =
+        l.inZone(z, includeClosed = l.name == com.topz.stitchdraw.workspace.WorkspacePresets.BOTTOM_PANEL)
+
     // ---- state -> views -------------------------------------------------------------------------
 
     private fun key(l: WorkspaceLayout): Any = listOf(
@@ -131,11 +135,11 @@ class WorkspaceHost(
         if (l.chromeVisible) {
             if (l.showTopBar) addView(topBarHolder)
             for (z in rails.keys) {
-                val docked = l.inZone(z)
+                val docked = zonePanels(l, z)
                 if (docked.isEmpty()) continue
                 rails.getValue(z).rebuild(docked.map { it.id }, l)
                 addView(rails.getValue(z))
-                val expanded = docked.filter { !it.collapsed }
+                val expanded = docked.filter { it.open && !it.collapsed }
                 expanded.forEach { addView(frames.getValue(it.id)) }
                 if (expanded.isNotEmpty()) addView(handles.getValue(z))
             }
@@ -211,9 +215,9 @@ class WorkspaceHost(
         if (l.showTopBar) rects[topBarHolder] = Rect(x0, y0, x1, y0 + top)
 
         fun zoneInfo(z: DockZone): Pair<List<com.topz.stitchdraw.workspace.PanelState>, Int> {
-            val docked = l.inZone(z)
+            val docked = zonePanels(l, z)
             if (docked.isEmpty()) return docked to 0
-            val expanded = docked.filter { !it.collapsed }
+            val expanded = docked.filter { it.open && !it.collapsed }
             val span = if (z == DockZone.BOTTOM) (y1 - y0 - top) else (x1 - x0)
             val content = if (expanded.isEmpty()) 0 else (l.sizeOf(z) * span).toInt().coerceAtMost((span * 0.6f).toInt())
             return docked to (railPx + content)
@@ -343,56 +347,66 @@ class WorkspaceHost(
 
     // ---- rails (small icon tabs; swipe to collapse/expand the whole zone) --------------------------
 
-    private inner class Rail(ctx: Context, val zone: DockZone) : LinearLayout(ctx) {
+    private inner class Rail(ctx: Context, val zone: DockZone) : FrameLayout(ctx) {
         private var downX = 0f; private var downY = 0f; private var swiped = false
-        init {
+        private val row = LinearLayout(ctx).apply {
             orientation = if (zone == DockZone.BOTTOM) HORIZONTAL else VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        private val horizontal = if (zone == DockZone.BOTTOM) HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(row, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        } else null
+
+        init {
             setBackgroundColor(0xFF121215.toInt())
+            if (horizontal != null) addView(horizontal, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            else addView(row, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
 
         fun rebuild(ids: List<PanelId>, l: WorkspaceLayout) {
-            removeAllViews()
+            row.removeAllViews()
             val size = 40f * l.iconScale
-            ids.forEachIndexed { i, id ->
+            ids.forEach { id ->
                 val p = l.panel(id)
                 val b = context.glyphButton(id.iconGlyph, Theme.GLYPH[id.ordinal % Theme.GLYPH.size], size) {
-                    workspace.dispatch(WorkspaceAction.ToggleCollapsed(id))
+                    if (!p.open) workspace.dispatch(WorkspaceAction.Open(id))
+                    else workspace.dispatch(WorkspaceAction.ToggleCollapsed(id))
                 }
-                // expanded tabs get an accent outline; collapsed tabs are plain icons
-                if (!p.collapsed) b.roundBg(0xFF30343C.toInt(), 8f, Theme.ACCENT, 1.5f)
+                if (!p.open) b.alpha = 0.48f
+                if (p.open && !p.collapsed) b.roundBg(0xFF30343C.toInt(), 8f, Theme.ACCENT, 1.5f)
                 (b.layoutParams as LinearLayout.LayoutParams).setMargins(context.dp(2), context.dp(2), context.dp(2), context.dp(2))
                 b.contentDescription = id.title
-                addView(b)
+                row.addView(b)
             }
         }
 
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+            // Bottom dock scrolling belongs to HorizontalScrollView; do not intercept horizontal swipes.
+            if (zone == DockZone.BOTTOM) return false
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; swiped = false }
                 MotionEvent.ACTION_MOVE -> {
-                    val d = along(e)
-                    if (abs(d) > context.dp(24) && abs(d) > abs(across(e))) { swiped = true; return true }
+                    val d = e.rawX - downX
+                    if (abs(d) > context.dp(24) && abs(d) > abs(e.rawY - downY)) { swiped = true; return true }
                 }
             }
             return false
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_UP && swiped) {
-                val d = along(e)
+            if (zone != DockZone.BOTTOM && e.actionMasked == MotionEvent.ACTION_UP && swiped) {
+                val d = e.rawX - downX
                 if (abs(d) > context.dp(40)) {
-                    // LEFT: swipe right opens; RIGHT: swipe left opens; BOTTOM: swipe up opens
-                    val opens = when (zone) { DockZone.LEFT -> d > 0; DockZone.RIGHT, DockZone.BOTTOM -> d < 0; else -> false }
+                    val opens = if (zone == DockZone.LEFT) d > 0 else d < 0
                     workspace.dispatch(WorkspaceAction.SetZoneCollapsed(zone, !opens))
                 }
                 swiped = false
             }
-            return true
+            return zone != DockZone.BOTTOM
         }
-
-        private fun along(e: MotionEvent) = if (zone == DockZone.BOTTOM) e.rawY - downY else e.rawX - downX
-        private fun across(e: MotionEvent) = if (zone == DockZone.BOTTOM) e.rawX - downX else e.rawY - downY
     }
 
     // ---- zone resize handle ----------------------------------------------------------------------
