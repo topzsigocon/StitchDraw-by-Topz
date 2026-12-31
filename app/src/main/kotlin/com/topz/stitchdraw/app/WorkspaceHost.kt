@@ -350,7 +350,7 @@ class WorkspaceHost(
     private inner class Rail(ctx: Context, val zone: DockZone) : FrameLayout(ctx) {
         private var downX = 0f; private var downY = 0f; private var swiped = false
         private val row = LinearLayout(ctx).apply {
-            orientation = if (zone == DockZone.BOTTOM) HORIZONTAL else VERTICAL
+            orientation = if (zone == DockZone.BOTTOM) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
         private val horizontal = if (zone == DockZone.BOTTOM) HorizontalScrollView(ctx).apply {

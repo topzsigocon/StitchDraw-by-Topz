@@ -1,0 +1,14 @@
+StitchDraw by Topz - Phase 9 Build Hotfix
+
+Fix:
+- Qualifies the LinearLayout orientation constants in WorkspaceHost.Rail.
+- Replaces unresolved HORIZONTAL / VERTICAL references with LinearLayout.HORIZONTAL / LinearLayout.VERTICAL.
+- Bottom rail remains horizontal; all other rails remain vertical.
+
+Scope:
+- One compile-only source fix in WorkspaceHost.kt.
+- No panel IDs, layout behavior, canvas geometry, panel content, signing configuration, keystore, or Gradle files changed.
+
+Validation:
+- Confirmed the reported unqualified constants no longer occur.
+- Full Android Gradle build has not been run in this environment; rerun GitHub Actions after applying this hotfix.
